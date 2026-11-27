@@ -14,13 +14,16 @@ submodules.
 
 ## What has been verified
 
-- TheRock's installed `rocminfo.exe` detects the RX 6800 as `gfx1030`.
-- Ollama was tested on this machine with the locally built ROCr/HIP runtime
-  and its `rocm_v7_1` backend. It identified the RX 6800, offloaded all 29
-  model layers to the GPU, and reported the model resident in VRAM. Its
-  Vulkan backend was disabled for that test to avoid the NVIDIA T600. The
-  provided installer leaves GPU discovery automatic and does not select a
-  GPU index or bus ID.
+- A selected `install-rocm` build completed on Windows 11 Pro with the RX 6800
+  on 27 November 2026. The installed `rocminfo.exe` detects the card as
+  `gfx1030`. The build used ccache 4.9.1, two top-level Ninja jobs, and 12
+  nested CMake jobs (up to 24 aggregate compile workers); ccache recorded
+  4,717 cacheable calls and 299 hits.
+- Ollama 0.40.18 was tested with the locally built ROCr/HIP runtime and its
+  `rocm_v7_1` backend. A `qwen2.5-coder:7b` prompt succeeded, Ollama detected
+  the RX 6800 as `gfx1030`, offloaded all 29 model layers, and reported
+  `100% GPU`. The installer hash-verifies the runtime DLLs, disables Vulkan,
+  and leaves GPU discovery automatic without selecting a GPU index or bus ID.
 - The project-local Python 3.14 environment installed
   `requirements.txt`; `pip check`, dependency imports, pytest, and Meson
   verification passed.
@@ -85,9 +88,14 @@ the compatibility changes.
 
    ```cmd
    cd /d path\to\TheRock-rocm-probe\build-rocm1030
+   set "CMAKE_BUILD_PARALLEL_LEVEL=12"
+   set "LIBHIPCXX_COPY_TO_BUILD=OFF"
    ninja install-rocm -j 2
    ```
 
+   The RX 6800 initial-cache profile enables ccache for C and C++; keep ccache
+   on `PATH` when configuring and building. Two top-level jobs with up to 12
+   nested jobs cap aggregate compile concurrency at 24.
    During the tested build, Git's Unix tools needed to precede other patch
    utilities on `PATH`. Some generated nested Ninja rules also needed a local
    Windows resource-compiler workaround. Long HIPBLASLt/TensileLite paths
@@ -116,7 +124,18 @@ It has not been validated with model inference.
 To clone the official Ollama Git repository and build Ollama plus its
 `rocm_v7_1` backend against this TheRock install, run
 `build_tools\build_ollama_rocm.ps1`. It uses a separate clean checkout and
-does not modify an existing Ollama installation.
+does not modify an existing Ollama installation. The script uses ccache and
+12–24 build workers (24 by default on hosts with at least 24 logical
+processors; override with `-Parallel 12` through `-Parallel 24`).
+
+To serve requests using the staged TheRock ROCm runtime, first run
+`build_tools\install_ollama_rocm.ps1`, fully exit any existing Ollama process,
+and then start a fresh PowerShell window so its persistent environment
+settings are loaded. Start the server with `ollama serve`; in another
+terminal, run a prompt and check `ollama ps` reports GPU residency. The
+`rocm_v7_1` backend and runtime DLLs must match, and model inference on the
+target AMD GPU is the final check; successful `rocminfo` detection alone does
+not verify Ollama inference.
 
 ## Disclaimer
 

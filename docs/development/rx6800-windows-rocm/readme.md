@@ -37,6 +37,11 @@ independently may drop the compatibility fixes.
 - The installed `bin\rocminfo.exe` successfully enumerates the RX 6800 as
   `gfx1030`. The install includes ROCr/HIP and the enabled math, ML, compiler,
   and supporting components.
+- The selected `install-rocm` target completed on Windows 11 Pro on
+  27 November 2026 (Ryzen 9 5950X, 64 GB RAM). The top-level Ninja used two
+  jobs and nested CMake builds used 12 jobs, keeping the aggregate compile
+  limit at 24 workers. ccache 4.9.1 reported 4,717 cacheable calls, 299 hits,
+  and 0.6 GB stored in its 20 GB cache.
 - Ollama was separately verified using the locally built ROCr/HIP runtime:
   it identified the RX 6800, offloaded all 29 model layers, and reported the
   model in VRAM. That validation required staging runtime DLLs in Ollama's
@@ -49,6 +54,9 @@ independently may drop the compatibility fixes.
   prompt succeeded, `ollama ps` reported `100% GPU`, and the runner logged
   all 29 model layers offloaded. The provided installer now clears
   device-index filters and leaves runtime GPU discovery automatic.
+- The fresh Ollama 0.40.18 check staged and hash-verified all six runtime DLLs.
+  A `qwen2.5-coder:7b` prompt returned `ROCm-ready`; Ollama detected the RX
+  6800 as `gfx1030`, logged 29/29 layers offloaded, and reported `100% GPU`.
 - A project-local `.venv` was set up with Python 3.14.10 and the repository's
   `requirements.txt`. Dependency consistency (`pip check`), key imports,
   pytest, and Meson were verified successfully. Create an equivalent
@@ -196,10 +204,17 @@ only its portable initial-cache options file is committed.
    ```cmd
    set "PATH=C:\Program Files\Git\usr\bin;%PATH%"
    call "C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\Tools\VsDevCmd.bat" -arch=amd64 -host_arch=amd64
+   set "CMAKE_BUILD_PARALLEL_LEVEL=12"
+   set "LIBHIPCXX_COPY_TO_BUILD=OFF"
    cd /d C:\Workspaces\TheRock-rocm-probe\build-rocm1030
    ninja install-rocm -j 2
    ```
 
+   The RX 6800 initial-cache profile enables ccache for C and C++; install
+   ccache and make it available on `PATH` before configuring. Two top-level
+   jobs with up to 12 nested jobs keep the aggregate compile limit at 24.
+   The tested cache recorded 4,717 cacheable calls and 299 hits; the low hit
+   rate reflects this largely first-time build.
    Put Git's Unix tools on `PATH` before `VsDevCmd.bat`; the developer command
    script resets portions of `PATH`. Git's `patch.exe` was needed by a
    dependency patch during this build.
@@ -252,8 +267,11 @@ only its portable initial-cache options file is committed.
   to `gfx1100`. Do not force its target list to `gfx1030`/`gfx1031`. Three
   HIPBLASLt test/benchmark executables containing only `gfx1100` code had to
   be omitted from this local `gfx1030` test-artifact package so the artifact
-  splitter could finish. This did not change the library source or the
-  runtime installation.
+  splitter could finish: `hipblaslt-bench-groupedgemm-fixed-mk.exe`,
+  `hipblaslt-bench.exe`, and
+  `sample_hipblaslt_groupedgemm_fixed_mk_ext.exe`. Only their generated
+  unsplit test-artifact copies were excluded; the built source-stage binaries
+  and HIPBLASLt runtime library were left unchanged.
 - Windows' long-path limit affected generated HIPBLASLt/TensileLite paths.
   Short junctions (`C:\tr` and `C:\h`) and edits to generated Ninja paths
   were used locally. Keep those junctions while generated build manifests

@@ -4,8 +4,8 @@ param(
   [string]$BuildDirectory = '',
   [string]$TheRockInstallPath = (Join-Path $PSScriptRoot '..\install'),
   [string]$OllamaRef = 'main',
-  [ValidateRange(1, 128)]
-  [int]$Parallel = 2,
+  [ValidateRange(12, 24)]
+  [int]$Parallel = [Math]::Min(24, [Math]::Max(12, [Environment]::ProcessorCount)),
   [switch]$UpdateSource
 )
 
@@ -23,7 +23,7 @@ if ([string]::IsNullOrWhiteSpace($BuildDirectory)) {
 }
 $BuildDirectory = [IO.Path]::GetFullPath($BuildDirectory)
 
-foreach ($tool in @('git', 'cmake', 'ninja', 'go')) {
+foreach ($tool in @('git', 'cmake', 'ninja', 'go', 'ccache')) {
   if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
     throw "Required build tool '$tool' was not found in PATH."
   }
@@ -140,6 +140,7 @@ if (-not $vsDevCmd) {
 
 $cmakeBuildTool = (Get-Command cmake).Source
 $ninjaBuildTool = (Get-Command ninja).Source
+$ccacheBuildTool = (Get-Command ccache).Source
 
 $developerEnvironment = @(
   "call `"$vsDevCmd`" -arch=amd64 -host_arch=amd64 >nul"
@@ -148,6 +149,7 @@ $developerEnvironment = @(
   "set `"CMAKE_PREFIX_PATH=$TheRockInstallPath`""
   "set `"ROCM_PATH=$TheRockInstallPath`""
   "set `"HIP_PATH=$TheRockInstallPath`""
+  "set `"CMAKE_BUILD_PARALLEL_LEVEL=$Parallel`""
 )
 $developerEnvironmentCommand = $developerEnvironment -join ' && '
 
@@ -159,6 +161,9 @@ if ($PSCmdlet.ShouldProcess($OllamaSourcePath, 'Configure Ollama with TheRock RO
     '-DOLLAMA_LLAMA_BACKENDS=rocm_v7_1'
     '-DAMDGPU_TARGETS=gfx1030'
     "`"-DCMAKE_PREFIX_PATH=$TheRockInstallPath`""
+    "`"-DCMAKE_C_COMPILER_LAUNCHER=$ccacheBuildTool`""
+    "`"-DCMAKE_CXX_COMPILER_LAUNCHER=$ccacheBuildTool`""
+    "`"-DCMAKE_HIP_COMPILER_LAUNCHER=$ccacheBuildTool`""
     "-DOLLAMA_BUILD_PARALLEL=$Parallel"
   ) -join ' '
   & $env:ComSpec /d /s /c "$developerEnvironmentCommand && $configureCommand"
@@ -215,4 +220,5 @@ Write-Output "Ollama commit: $(& git -C $OllamaSourcePath rev-parse --short HEAD
 Write-Output "Ollama executable: $ollamaExe"
 Write-Output "ROCm backend: $backendDll"
 Write-Output "Staged runtime: $backendPath"
+Write-Output "Build parallelism: $Parallel jobs (12-24 maximum); ccache compiler launchers: $ccacheBuildTool"
 Write-Output 'Backend code target: gfx1030. Runtime device selection remains automatic; no GPU index or bus ID is set.'

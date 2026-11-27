@@ -12,6 +12,11 @@ set(THEROCK_AMDGPU_DIST_BUNDLE_NAME "gfx1030-gfx1031" CACHE STRING
 set(THEROCK_ENABLE_ALL ON CACHE BOOL
     "Enable Windows-supported TheRock feature groups" FORCE)
 
+set(CMAKE_C_COMPILER_LAUNCHER ccache CACHE STRING
+    "Use ccache for C compilation" FORCE)
+set(CMAKE_CXX_COMPILER_LAUNCHER ccache CACHE STRING
+    "Use ccache for C++ compilation" FORCE)
+
 set(_therock_rx6800_features_on
   AMD_DBGAPI
   BASE
