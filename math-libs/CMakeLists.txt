@@ -136,7 +136,7 @@ if(THEROCK_ENABLE_LIBHIPCXX)
     DEFAULT_GPU_TARGETS
       gfx942  # Fixes issue with empty target list for unsupported architectures.
     CMAKE_ARGS
-      -DLIBHIPCXX_COPY_TO_BUILD=ON
+      -DLIBHIPCXX_COPY_TO_BUILD=OFF
       -DHIP_PLATFORM=amd
       -DROCM_PATH=
       -DROCM_DIR=
@@ -470,7 +470,7 @@ if(THEROCK_ENABLE_LIBHIPCXX)
       DEFAULT_GPU_TARGETS
         gfx942  # Fixes issue with empty target list for unsupported architectures.
       CMAKE_ARGS
-        -DLIBHIPCXX_COPY_TO_BUILD=ON
+        -DLIBHIPCXX_COPY_TO_BUILD=OFF
         -DHIP_PLATFORM=amd
         -DROCM_PATH=
         -DROCM_DIR=
@@ -910,7 +910,7 @@ if(THEROCK_ENABLE_HIPTHREADS)
     # on therock_provide_artifact below) so per-arch CI upload races are harmless.
     USE_TEST_AMDGPU_TARGETS
     CMAKE_ARGS
-      -DHIPTHREADS_COPY_TO_BUILD=ON
+      -DHIPTHREADS_COPY_TO_BUILD=OFF
       -DHIP_PLATFORM=amd
       -DROCM_PATH=
       -DROCM_DIR=

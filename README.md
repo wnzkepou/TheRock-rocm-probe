@@ -15,10 +15,10 @@ submodules.
 ## What has been verified
 
 - A selected `install-rocm` build completed on Windows 11 Pro with the RX 6800
-  on 27 November 2026. The installed `rocminfo.exe` detects the card as
+  on 30 November–1 December 2026. The installed `rocminfo.exe` detects the card as
   `gfx1030`. The build used ccache 4.9.1, two top-level Ninja jobs, and 12
   nested CMake jobs (up to 24 aggregate compile workers); ccache recorded
-  4,717 cacheable calls and 299 hits.
+  30,022 cacheable calls, 1,245 hits, and 1.9 GB stored in the 20 GB cache.
 - Ollama 0.40.18 was tested with the locally built ROCr/HIP runtime and its
   `rocm_v7_1` backend. A `qwen2.5-coder:7b` prompt succeeded, Ollama detected
   the RX 6800 as `gfx1030`, offloaded all 29 model layers, and reported
@@ -46,7 +46,7 @@ the probe results are summarized here:
 | CV / RPP | Configure rejected: RPP is not supported on Windows. |
 | Media | `rocDecode` and its AMD Mesa dependency built successfully. |
 | Emulation | `rocJITsu` and Mirage were each rejected as unsupported on Windows. |
-| WSL | The WSL ROCDXG subproject requires a Linux/WSL build environment; it did not build from native Windows. |
+| WSL / ROCDXG | The WSL feature is enabled in the profile. Ubuntu 26.04 built `librocdxg.so.1.1.0` successfully with the Windows SDK 10.0.28000.0 shared headers; `WSL_ROCDXG` remains a separate Linux/WSL stage rather than a native Windows target. |
 | Other optional components | `FFTW3` and host BLAS built successfully. Other individually tested Windows-unsupported components were rejected during configure. |
 
 See the detailed notes for per-flag results, methodology, and the exact build

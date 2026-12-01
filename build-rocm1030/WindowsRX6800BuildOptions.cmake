@@ -16,6 +16,9 @@ set(CMAKE_C_COMPILER_LAUNCHER ccache CACHE STRING
     "Use ccache for C compilation" FORCE)
 set(CMAKE_CXX_COMPILER_LAUNCHER ccache CACHE STRING
     "Use ccache for C++ compilation" FORCE)
+set(THEROCK_WSL_WIN_SDK
+    "/mnt/c/Program Files (x86)/Windows Kits/10/Include/10.0.28000.0/shared"
+    CACHE PATH "Mounted Windows SDK shared include directory" FORCE)
 
 set(_therock_rx6800_features_on
   AMD_DBGAPI
@@ -40,7 +43,6 @@ set(_therock_rx6800_features_on
   HIPDNN_INTEGRATION_TESTS
   HIPDNN_SAMPLES
   HIPIFY
-  HIPKERNELPROVIDER
   HIPTENSOR
   HIPTHREADS
   HIP_RUNTIME
@@ -69,6 +71,7 @@ set(_therock_rx6800_features_on
   SUPPORT
   SYSDEPS
   SYSDEPS_AMD_MESA
+  WSL
 )
 foreach(_feature IN LISTS _therock_rx6800_features_on)
   set(THEROCK_ENABLE_${_feature} ON CACHE BOOL
@@ -85,6 +88,7 @@ set(_therock_rx6800_features_off
   ELFIO
   EMULATION
   HIPFILE
+  HIPKERNELPROVIDER
   HOST_MATH
   HOST_SUITE_SPARSE
   MIRAGE
@@ -112,7 +116,6 @@ set(_therock_rx6800_features_off
   SYSDEPS_MPFR
   SYSDEPS_NCURSES
   SYSDEPS_UTIL_LINUX
-  WSL
   WSL_ROCDXG
 )
 foreach(_feature IN LISTS _therock_rx6800_features_off)
@@ -125,7 +128,6 @@ set(_therock_rx6800_flags_on
   HIPDNN_ENABLE_CUDNN_COMPATIBILITY
   HIPDNN_ENABLE_KERNEL_INGESTOR
   HIPDNN_ENABLE_SDPA
-  HIPKERNELPROVIDER_ENABLE_FLYDSL
   HSA_WINDOWS_SHARED_RUNTIME
   KPACK_SPLIT_ARTIFACTS
 )
@@ -139,6 +141,7 @@ set(_therock_rx6800_flags_off
   HIPBLASLTPROVIDER_ENABLE_MX_GEMM
   HIPKERNELPROVIDER_ENABLE_ROCKE
   INCLUDE_HRX
+  HIPKERNELPROVIDER_ENABLE_FLYDSL
   LLVM_ENABLE_ASSERTIONS
   MIOPEN_ENABLE_HIPDNN_WRAPPER
   STAMP_LIBRARY_GIT_VERSIONS

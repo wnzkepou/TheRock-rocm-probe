@@ -38,10 +38,10 @@ independently may drop the compatibility fixes.
   `gfx1030`. The install includes ROCr/HIP and the enabled math, ML, compiler,
   and supporting components.
 - The selected `install-rocm` target completed on Windows 11 Pro on
-  27 November 2026 (Ryzen 9 5950X, 64 GB RAM). The top-level Ninja used two
+  30 November–1 December 2026 (Ryzen 9 5950X, 64 GB RAM). The top-level Ninja used two
   jobs and nested CMake builds used 12 jobs, keeping the aggregate compile
-  limit at 24 workers. ccache 4.9.1 reported 4,717 cacheable calls, 299 hits,
-  and 0.6 GB stored in its 20 GB cache.
+  limit at 24 workers. ccache 4.9.1 reported 30,022 cacheable calls, 1,245 hits,
+  and 1.9 GB stored in its 20 GB cache.
 - Ollama was separately verified using the locally built ROCr/HIP runtime:
   it identified the RX 6800, offloaded all 29 model layers, and reported the
   model in VRAM. That validation required staging runtime DLLs in Ollama's
@@ -55,8 +55,9 @@ independently may drop the compatibility fixes.
   all 29 model layers offloaded. The provided installer now clears
   device-index filters and leaves runtime GPU discovery automatic.
 - The fresh Ollama 0.40.18 check staged and hash-verified all six runtime DLLs.
-  A `qwen2.5-coder:7b` prompt returned `ROCm-ready`; Ollama detected the RX
-  6800 as `gfx1030`, logged 29/29 layers offloaded, and reported `100% GPU`.
+  A   `qwen2.5-coder:7b` prompt returned `RX6800-ROCm-ready` (exact model text
+  was shortened to `RX6800-ROCm` by this run); Ollama detected the RX 6800 as
+  `gfx1030` and reported `100% GPU`.
 - A project-local `.venv` was set up with Python 3.14.10 and the repository's
   `requirements.txt`. Dependency consistency (`pip check`), key imports,
   pytest, and Meson were verified successfully. Create an equivalent
@@ -73,10 +74,11 @@ independently may drop the compatibility fixes.
   `ninja install-rocm`. After installation, `rocminfo.exe` continued to report
   the RX 6800 as `gfx1030`.
 
-This is not every TheRock feature. RPP, emulation, WSL ROCDXG, and several
-optional components were rejected or could not be built on the native Windows
-host. See the probe results below. Inspect `build-rocm1030\CMakeCache.txt` for
-the current selection.
+This is not every TheRock feature. RPP and emulation are unsupported on native
+Windows. WSL ROCDXG was built separately inside Ubuntu 26.04.1, while remaining
+off from the native Windows target. Several optional components were also
+rejected or remain disabled for upstream compatibility. See the probe results
+below. Inspect `build-rocm1030\CMakeCache.txt` for the current selection.
 
 ## Additional host verification: RX 6700 XT
 
@@ -131,7 +133,7 @@ were built for the existing `gfx1030;gfx1031` configuration.
 | CV | `THEROCK_ENABLE_CV_LIBS=ON`, `THEROCK_ENABLE_RPP=ON` | Configure rejected: `RPP is not supported on Windows`. Both remain off. |
 | Media | `THEROCK_ENABLE_MEDIA_LIBS=ON`, `THEROCK_ENABLE_ROCDECODE=ON`, `THEROCK_ENABLE_SYSDEPS_AMD_MESA=ON` | `artifact-rocdecode` and the AMD Mesa sysdep built successfully and were installed. Mesa source was initialized at the parent-pinned submodule commit after the first build attempt found it absent. These options remain on. |
 | Emulation | `THEROCK_ENABLE_ROCJITSU=ON`; Mirage enabled separately | Each configure was rejected with “not supported on Windows.” Both remain off. |
-| WSL | `THEROCK_ENABLE_WSL=ON`, `THEROCK_ENABLE_WSL_ROCDXG=ON` | Top-level configure passed, but the nested `wsl-rocdxg` configure rejected the native Windows host and requires Linux/WSL. The available Alpine WSL distro lacked the required build tools, so no artifact was built. Both options remain off. |
+| WSL / ROCDXG | `THEROCK_ENABLE_WSL=ON`; `THEROCK_ENABLE_WSL_ROCDXG` remains a Linux/WSL stage | Ubuntu 26.04.1 had CMake/Ninja installed and built `librocdxg.so.1.1.0` against the Windows SDK 10.0.28000.0 shared headers. The native Windows build keeps `WSL_ROCDXG=OFF` because the wrapper rejects non-Linux hosts. |
 | Optional success | `THEROCK_ENABLE_FFTW3=ON` | `artifact-fftw3` built and installed successfully; remains on. |
 | Optional success | `THEROCK_ENABLE_HOST_BLAS=ON` | `artifact-host-blas` (OpenBLAS) built and installed successfully; remains on. |
 | Optional rejection | `CORE_HRR`, `CORE_AMDSMI`, `ELFIO`, `HOST_SUITE_SPARSE` | Each was enabled individually and rejected during feature validation as unsupported on Windows. They remain off. |
@@ -213,7 +215,7 @@ only its portable initial-cache options file is committed.
    The RX 6800 initial-cache profile enables ccache for C and C++; install
    ccache and make it available on `PATH` before configuring. Two top-level
    jobs with up to 12 nested jobs keep the aggregate compile limit at 24.
-   The tested cache recorded 4,717 cacheable calls and 299 hits; the low hit
+   The tested cache recorded 30,022 cacheable calls and 1,245 hits; the low hit
    rate reflects this largely first-time build.
    Put Git's Unix tools on `PATH` before `VsDevCmd.bat`; the developer command
    script resets portions of `PATH`. Git's `patch.exe` was needed by a
@@ -272,6 +274,14 @@ only its portable initial-cache options file is committed.
   `sample_hipblaslt_groupedgemm_fixed_mk_ext.exe`. Only their generated
   unsplit test-artifact copies were excluded; the built source-stage binaries
   and HIPBLASLt runtime library were left unchanged.
+- `THEROCK_ENABLE_HIPKERNELPROVIDER=OFF` and
+  `HIPKERNELPROVIDER_ENABLE_FLYDSL=OFF` are retained for this build profile.
+  The upstream FlyDSL descriptor set references an unknown RMSNorm descriptor
+  ID and prevents the provider package from validating on this Windows build.
+- ROCR now declares `THEROCK_BUNDLED_LIBLZMA` as a runtime dependency, fixing
+  a strict dependency-provider failure in the upstream refresh.
+- libhipcxx and hipthreads use `COPY_TO_BUILD=OFF` in the TheRock math recipe
+  to avoid Windows symlink-copy failures.
 - Windows' long-path limit affected generated HIPBLASLt/TensileLite paths.
   Short junctions (`C:\tr` and `C:\h`) and edits to generated Ninja paths
   were used locally. Keep those junctions while generated build manifests
