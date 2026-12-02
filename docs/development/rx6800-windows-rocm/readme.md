@@ -54,10 +54,9 @@ independently may drop the compatibility fixes.
   prompt succeeded, `ollama ps` reported `100% GPU`, and the runner logged
   all 29 model layers offloaded. The provided installer now clears
   device-index filters and leaves runtime GPU discovery automatic.
-- The fresh Ollama 0.40.18 check staged and hash-verified all six runtime DLLs.
-  A   `qwen2.5-coder:7b` prompt returned `RX6800-ROCm-ready` (exact model text
-  was shortened to `RX6800-ROCm` by this run); Ollama detected the RX 6800 as
-  `gfx1030` and reported `100% GPU`.
+- The fresh Ollama 0.40.19 check staged and hash-verified all six runtime DLLs.
+  A `qwen2.5-coder:7b` prompt returned the exact text `RX6800-ROCm-ready`, and
+  `ollama ps` reported `100% GPU`.
 - A project-local `.venv` was set up with Python 3.14.10 and the repository's
   `requirements.txt`. Dependency consistency (`pip check`), key imports,
   pytest, and Meson were verified successfully. Create an equivalent
@@ -75,10 +74,61 @@ independently may drop the compatibility fixes.
   the RX 6800 as `gfx1030`.
 
 This is not every TheRock feature. RPP and emulation are unsupported on native
-Windows. WSL ROCDXG was built separately inside Ubuntu 26.04.1, while remaining
-off from the native Windows target. Several optional components were also
-rejected or remain disabled for upstream compatibility. See the probe results
-below. Inspect `build-rocm1030\CMakeCache.txt` for the current selection.
+Windows. WSL ROCDXG is enabled only in the Linux/WSL stage, not in the native
+Windows build. The WSL library was built and installed separately inside Ubuntu
+26.04.1. Several optional components were also rejected or remain disabled for
+upstream compatibility. See the probe results below. Inspect
+`build-rocm1030\CMakeCache.txt` for the native Windows selection.
+
+## WSL ROCDXG build for RX 6800
+
+`THEROCK_ENABLE_WSL_ROCDXG=ON` is a Linux/WSL-stage setting: the wrapper rejects
+native Windows hosts, so do not enable it in the Windows RX 6800 cache profile.
+The canonical stage arguments can be inspected from the repository root with:
+
+```powershell
+python build_tools\configure_stage.py --stage=wsl-rocdxg `
+  --dist-amdgpu-families=gfx1030 --platform=linux
+```
+
+The generated arguments include `-DTHEROCK_ENABLE_WSL_ROCDXG=ON`. The full
+multi-arch stage also fetches Linux `base` and `core-hip` inbound artifacts;
+that artifact-fetch/publish workflow is distinct from this local bridge build
+and was not run on this machine. The local build below compiles and installs
+the bridge but does not produce or publish the complete multi-arch stage
+artifact.
+For a local build of the bridge itself, Ubuntu WSL needs CMake, Ninja, a C/C++
+toolchain, `patchelf`, and Meson. Install the Linux packaging tools if needed:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y cmake ninja-build patchelf meson
+```
+
+From PowerShell at the repository root, configure the wrapper against the
+mounted Windows SDK shared headers, then build and install into a WSL-local
+prefix:
+
+```powershell
+wsl.exe -d Ubuntu -- cmake `
+  -S /mnt/c/Workspaces/TheRock-rocm-probe/core/wsl-rocdxg `
+  -B /home/alesh/therock-wsl-rocdxg/wrapper-build -G Ninja `
+  -DCMAKE_BUILD_TYPE=RelWithDebInfo `
+  -DCMAKE_INSTALL_LIBDIR=lib `
+  -DCMAKE_INSTALL_PREFIX=/home/alesh/rocm-wsl-rocdxg-install `
+  -DTHEROCK_ROCM_SYSTEMS_SOURCE_DIR=/mnt/c/Workspaces/TheRock-rocm-probe/rocm-systems `
+  '-DTHEROCK_WSL_WIN_SDK=/mnt/c/Program Files (x86)/Windows Kits/10/Include/10.0.28000.0/shared'
+
+wsl.exe -d Ubuntu -- bash -lc `
+  'export CMAKE_BUILD_PARALLEL_LEVEL=12; cmake --build /home/alesh/therock-wsl-rocdxg/wrapper-build --target build --parallel 12'
+wsl.exe -d Ubuntu -- cmake --install /home/alesh/therock-wsl-rocdxg/wrapper-build
+```
+
+The verified install contains `lib/librocdxg.so.1.1.0`, its versioned symlinks,
+and CMake/pkg-config metadata under `/home/alesh/rocm-wsl-rocdxg-install`.
+`file` identified it as an x86-64 ELF shared object and `ldd` resolved its
+runtime dependencies. This separate Linux prefix is not merged into the native
+Windows install; the Windows Ollama ROCm DLL setup remains independent.
 
 ## Additional host verification: RX 6700 XT
 
@@ -133,7 +183,7 @@ were built for the existing `gfx1030;gfx1031` configuration.
 | CV | `THEROCK_ENABLE_CV_LIBS=ON`, `THEROCK_ENABLE_RPP=ON` | Configure rejected: `RPP is not supported on Windows`. Both remain off. |
 | Media | `THEROCK_ENABLE_MEDIA_LIBS=ON`, `THEROCK_ENABLE_ROCDECODE=ON`, `THEROCK_ENABLE_SYSDEPS_AMD_MESA=ON` | `artifact-rocdecode` and the AMD Mesa sysdep built successfully and were installed. Mesa source was initialized at the parent-pinned submodule commit after the first build attempt found it absent. These options remain on. |
 | Emulation | `THEROCK_ENABLE_ROCJITSU=ON`; Mirage enabled separately | Each configure was rejected with “not supported on Windows.” Both remain off. |
-| WSL / ROCDXG | `THEROCK_ENABLE_WSL=ON`; `THEROCK_ENABLE_WSL_ROCDXG` remains a Linux/WSL stage | Ubuntu 26.04.1 had CMake/Ninja installed and built `librocdxg.so.1.1.0` against the Windows SDK 10.0.28000.0 shared headers. The native Windows build keeps `WSL_ROCDXG=OFF` because the wrapper rejects non-Linux hosts. |
+| WSL / ROCDXG | `THEROCK_ENABLE_WSL_ROCDXG=ON` for the Linux/WSL stage | Ubuntu 26.04.1 built and installed `librocdxg.so.1.1.0` against the Windows SDK 10.0.28000.0 shared headers. The native Windows profile keeps `WSL_ROCDXG=OFF`; see the local WSL build steps above. |
 | Optional success | `THEROCK_ENABLE_FFTW3=ON` | `artifact-fftw3` built and installed successfully; remains on. |
 | Optional success | `THEROCK_ENABLE_HOST_BLAS=ON` | `artifact-host-blas` (OpenBLAS) built and installed successfully; remains on. |
 | Optional rejection | `CORE_HRR`, `CORE_AMDSMI`, `ELFIO`, `HOST_SUITE_SPARSE` | Each was enabled individually and rejected during feature validation as unsupported on Windows. They remain off. |

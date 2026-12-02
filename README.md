@@ -24,6 +24,9 @@ submodules.
   the RX 6800 as `gfx1030`, offloaded all 29 model layers, and reported
   `100% GPU`. The installer hash-verifies the runtime DLLs, disables Vulkan,
   and leaves GPU discovery automatic without selecting a GPU index or bus ID.
+- After the WSL ROCDXG build, Ollama 0.40.19 was re-tested: the same model
+  returned the requested text, all six runtime DLL hashes still matched the
+  TheRock install, and `ollama ps` reported `100% GPU`.
 - The project-local Python 3.14 environment installed
   `requirements.txt`; `pip check`, dependency imports, pytest, and Meson
   verification passed.
@@ -46,7 +49,7 @@ the probe results are summarized here:
 | CV / RPP | Configure rejected: RPP is not supported on Windows. |
 | Media | `rocDecode` and its AMD Mesa dependency built successfully. |
 | Emulation | `rocJITsu` and Mirage were each rejected as unsupported on Windows. |
-| WSL / ROCDXG | The WSL feature is enabled in the profile. Ubuntu 26.04 built `librocdxg.so.1.1.0` successfully with the Windows SDK 10.0.28000.0 shared headers; `WSL_ROCDXG` remains a separate Linux/WSL stage rather than a native Windows target. |
+| WSL / ROCDXG | `THEROCK_ENABLE_WSL_ROCDXG=ON` is the Linux/WSL-stage setting. Ubuntu 26.04 built and installed the bridge directly with the Windows SDK 10.0.28000.0 shared headers; the full multi-arch artifact stage was not run locally. The Windows build keeps this Linux-only component off. |
 | Other optional components | `FFTW3` and host BLAS built successfully. Other individually tested Windows-unsupported components were rejected during configure. |
 
 See the detailed notes for per-flag results, methodology, and the exact build
